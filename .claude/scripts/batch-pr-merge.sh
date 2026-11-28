@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # log-allow:script -- emits data-product output (markdown table / next-step hint / Monitor protocol / pass-fail summary) alongside _log_*; per-callsite split deferred until tooling can distinguish.
 
-# batch-pr-merge.sh — squash-merge a list of PRs across repos.
+# batch-pr-merge.sh — merge-commit a list of PRs across repos.
 #
 # Pairs together with batch-base-upgrade.sh — that script opens N
 # downstream PRs, this one closes them out once their CI is green.
@@ -10,19 +10,19 @@
 #   batch-pr-merge.sh [options] <repo>:<pr> [<repo>:<pr> ...]
 #
 # `<repo>` is short (e.g. `ai_agent`) — prefixed with the default owner
-# `ycpss91255-docker` — or full (`<owner>/<repo>`). Mirrors
+# `ycpss91255-lab` — or full (`<owner>/<repo>`). Mirrors
 # wait-pr-ci-batch.sh so the next-step copy-paste block printed by
 # batch-base-upgrade.sh works for both scripts.
 #
 # Options:
 #   --owner <OWNER>  Default owner for short `<repo>` form
-#                    (default: ycpss91255-docker)
-#   --reset-local    After each successful squash-merge, fetch + checkout
+#                    (default: ycpss91255-lab)
+#   --reset-local    After each successful merge, fetch + checkout
 #                    main + reset --hard origin/main in the local repo
 #                    checkout. Closes the detached-HEAD aftermath of the
 #                    batch-base-upgrade.sh flow (the upgrade script
 #                    operates on main checkouts, leaving HEAD detached on
-#                    the pre-squash chore branch once GitHub squash-merges
+#                    the pre-merge chore branch once GitHub merges
 #                    it). Best-effort: missing local checkout / git
 #                    failures are logged but do not fail the merge step.
 #                    Refs docker_harness#146.
@@ -30,7 +30,7 @@
 #   -h, --help       Show this help
 #
 # Behaviour:
-#   - Squash-merges each PR with --delete-branch (matches the project's
+#   - Merges each PR with a merge commit (--merge) and --delete-branch (matches the project's
 #     branch-protection setup: enforce_admins=true, no force-push, etc.)
 #   - On any single-PR failure, prints the gh CLI error and continues
 #     with the rest. Prints a summary at the end with merged / failed
@@ -48,7 +48,7 @@ _BPM_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd
 # shellcheck source=lib/log.sh disable=SC1091
 source "${_BPM_SCRIPT_DIR}/lib/log.sh"
 
-readonly DEFAULT_OWNER='ycpss91255-docker'
+readonly DEFAULT_OWNER='ycpss91255-lab'
 
 usage() {
   sed -n '/^# Usage:/,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
@@ -58,7 +58,7 @@ usage() {
 # the local checkout for <owner>/<repo> to origin/main. Best-effort:
 # missing checkouts or git failures emit a log line and return 0.
 # Workspace layout (docker_harness): env/<repo> / app/<repo> /
-# agent/<repo> / <repo> at workspace root; ycpss91255-docker/base lives
+# agent/<repo> / <repo> at workspace root; ycpss91255-lab/base lives
 # at <workspace>/template/. See CLAUDE.md for the canonical tree.
 reset_local_main() {
   local repo="$1"
@@ -165,7 +165,7 @@ main() {
       continue
     fi
 
-    if gh pr merge "${pr}" -R "${repo}" --squash --delete-branch 2>&1; then
+    if gh pr merge "${pr}" -R "${repo}" --merge --delete-branch 2>&1; then
       _log_info batch-pr-merge pr_merged repo="${repo}" pr="${pr}"
       merged=$((merged + 1))
       if (( reset_local )); then

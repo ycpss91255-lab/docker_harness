@@ -7,6 +7,15 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- **The base stamp runs `just test go` and attests `config-gen` (refs
+  ycpss91255-docker/base#1474).** Base's `ci-rollup` now needs `config-gen`,
+  which neither `_BASE_ATTESTED` nor `_BASE_EXCLUDED` listed, so
+  `ci-and-stamp.sh` on base exited 3 with "CI requires job(s) this mirror
+  neither runs nor excludes: config-gen" and stamped nothing. The base
+  mirror now runs `just test && just test lint && just test go`, stopping at
+  the first red command, and attests `config-gen` -- the same command and
+  attestation base's own `script/ci/pre_pr_mirror.sh` uses. The marker's
+  `# mirror` line names `just test go`; a red `just test go` leaves no marker.
 - **The live changelog is now derived, not named (closes #307, closes #308).**
   `ycpss91255-docker/base`#926 split the changelog into one file per `0.Y`
   series behind a generated index, and seven places in this repo spelled out
@@ -46,6 +55,19 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the layout is left alone.
 
 ### Added
+- **Line-ending rules: text files are LF in the repository and in every
+  fresh checkout (closes #335, refs ycpss91255-lab/base#2246).** The repo had
+  no `.gitattributes`, so whether a checkout came out LF or CRLF depended on
+  each machine's `core.autocrlf`: a clone with `core.autocrlf=true` (the
+  Windows default) checked 269 text files out as CRLF, the hooks, scripts
+  and bats specs among them. The root `.gitattributes` now carries the
+  org-wide managed block (`* text=auto eol=lf`, `*.bat` / `*.cmd` as CRLF,
+  common binary extensions as `binary`), byte-identical to the one merged
+  in `ycpss91255-lab/agent_harness`. No repo-specific exception is needed:
+  the index held no CRLF file and no binary file, and
+  `git add --renormalize .` changed nothing. A working tree that was
+  already checked out as CRLF keeps those files until they are checked out
+  again; a fresh clone gets LF.
 - **`ready-for-agent` now means something, at both ends (closes #294).**
   ADR-00000015 defines the label as an assertion that four things are
   present in the issue -- **Seams**, **First slice**, **Gate**, **Bound** --

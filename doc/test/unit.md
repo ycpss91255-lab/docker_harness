@@ -1,6 +1,6 @@
 # Unit Tests
 
-Unit level (ISTQB): one hook or script in isolation. **1343 tests** across
+Unit level (ISTQB): one hook or script in isolation. **1348 tests** across
 78 specs under `.claude/test/bats/unit/`. These were the former
 `test/smoke/` specs -- each drives a single hook with a sample JSON
 tool-input and asserts one behaviour -- which are Unit-level (a component
@@ -207,7 +207,7 @@ parity; the count tracks def-functions not collected cases, so
 | silent on git commit without attribution | clean message → SILENT |
 | silent on non-git/gh command containing attribution string | `echo Co-Authored-By: Claude` → SILENT |
 
-### .claude/test/bats/unit/remind_ci_auto_merge_spec.bats (6)
+### .claude/test/bats/unit/remind_ci_auto_merge_spec.bats (7)
 
 Covers `.claude/hooks/remind_ci_auto_merge.sh` (renamed from
 `remind_pr_wait_ci`; refs #211). PreToolUse on Bash matcher; fires ONLY
@@ -222,6 +222,7 @@ on `gh pr create`, instructing the agent to land the PR via the
 | silent on gh pr list | non-create gh command → SILENT |
 | silent on git push (owned by remind_monitor_on_git_push) | `git push` → SILENT |
 | silent on unrelated command | `echo hello` → SILENT |
+| reminder recommends --merge, never --squash (base#1681) | message names `--auto --merge --delete-branch` |
 | silent on empty command | empty input → SILENT |
 
 ### .claude/test/bats/unit/auto_merge_on_green_spec.bats (12)
@@ -245,7 +246,7 @@ deterministic. The gh-call log asserts arm / update-branch side effects.
 | pending check still running -> keeps polling (max-iter 124) | pending keeps waiting |
 | BLOCKED with no pending/failed check past grace -> FAIL blocked | grace bail |
 | no PR (empty gh view) -> FAIL exit 1 | missing PR |
-| arm step runs gh pr merge --auto --squash --delete-branch | arm side effect |
+| arm step runs gh pr merge --auto --merge --delete-branch | arm side effect |
 
 ### .claude/test/bats/unit/serial_merge_spec.bats (9)
 
@@ -263,7 +264,7 @@ call-log asserts ordering, default-owner prefix, and skip-and-continue.
 | arg validation: missing repo arg -> exit 2 | required-arg validation |
 | arg validation: repo but no PR args -> exit 2 | required-arg validation |
 | --dry-run prints planned order and makes no delegate/gh call | dry-run no-op (empty call-log) |
-| default-owner expansion: short repo foo -> ycpss91255-docker/foo | default owner prefix |
+| default-owner expansion: short repo foo -> ycpss91255-lab/foo | default owner prefix |
 | ordering: PRs are delegated in the given argument order | serial order preserved |
 | skip-and-continue: first PR fails, second still lands, exit 1 names failed PR | continue-on-error + summary |
 | arg validation: non-numeric PR -> exit 2 before any delegation | up-front validation, empty call-log |
@@ -607,7 +608,7 @@ repos with a shared `--reason` comment posted first. Sibling of
 | no pairs exits 2 | required-arg validation |
 | bad pair (no colon) exits 2 | format validation |
 | non-numeric PR exits 2 | PR validation up-front |
-| short repo name is normalized to ycpss91255-docker/\<repo> | default owner prefix |
+| short repo name is normalized to ycpss91255-lab/\<repo> | default owner prefix |
 | full owner/repo form is accepted (no prefix added) | full-form override |
 | --owner overrides default for short form | owner flag |
 | --dry-run prints planned closes and skips gh invocation | dry-run no-op |
@@ -621,7 +622,7 @@ repos with a shared `--reason` comment posted first. Sibling of
 
 ### .claude/test/bats/unit/batch_pr_merge_spec.bats (18)
 
-Covers `.claude/scripts/batch-pr-merge.sh` — squash-merge the N PRs
+Covers `.claude/scripts/batch-pr-merge.sh` — merge-commit the N PRs
 opened by `batch-template-upgrade.sh` once their CI is green. Mirrors
 `wait-pr-ci-batch.sh`'s argument contract (default-owner prefix +
 `--owner` override + up-front PR validation) so the next-step block
@@ -633,11 +634,11 @@ printed by `batch-template-upgrade.sh` works for both scripts.
 | no pairs exits 2 | required-arg validation |
 | bad pair (no colon) exits 2 | format validation |
 | non-numeric PR exits 2 | PR validation up-front (before any gh call) |
-| short repo name is normalized to ycpss91255-docker/\<repo> | default owner prefix |
+| short repo name is normalized to ycpss91255-lab/\<repo> | default owner prefix |
 | full owner/repo form is accepted (no prefix added) | full form override |
 | --owner overrides default for short form | owner flag |
 | --dry-run prints planned merges and skips gh invocation | dry-run no-op |
-| successful merge invokes gh pr merge with --squash --delete-branch | argv shape |
+| successful merge invokes gh pr merge with --merge --delete-branch | argv shape |
 | gh failure produces summary and exits 1 | failure surfacing |
 | mixed success and failure continues and reports both | continue-on-error semantics |
 | --reset-local is accepted and dry-run still skips gh + reset (#146) | dry-run covers the reset step too |
@@ -1082,7 +1083,7 @@ makes CLAUDE.md fit the ceilings.
 ### .claude/test/bats/unit/log_spec.bats (48)
 
 Covers `.claude/scripts/lib/log.sh` -- the vendored OTel-aligned
-5-level JSON logger (mirror of `ycpss91255-docker/base@v0.37.0`,
+5-level JSON logger (mirror of `ycpss91255-lab/base@v0.37.0`,
 refs `#148`). Test cases mirror the upstream `base/test/unit/log_spec.bats`
 content, adapted for the docker_harness mount path (`/work/.claude/scripts/lib/log.sh`),
 the docker_harness body-enum vocabulary (`summary` / `repo_failed` /
@@ -1310,7 +1311,7 @@ nothing can stamp it (refs #176 / #208).
 | [#280] fail-open: a lone justfile.ci is not a detectable CI mechanism | - |
 | fail-open: repo with no detectable CI mechanism is silent (refs #208) | no ci.sh/justfile.ci/justfile → SILENT (issue #208) |
 
-### .claude/test/bats/unit/ci_and_stamp_spec.bats (10)
+### .claude/test/bats/unit/ci_and_stamp_spec.bats (14)
 
 Covers `.claude/scripts/ci-and-stamp.sh` (refs #208) — runs a repo's
 full CI mirror and, on green, writes the local-ci-pass marker the gate
@@ -1318,7 +1319,8 @@ checks. Centralises marker-writing docker_harness-side so base /
 downstream PRs (not just docker_harness) can satisfy the gate; the
 runner is auto-detected (`.claude/test/ci.sh` → `.claude/test/ci.sh
 check`; root `justfile` + `.base/` → `just build test`;
-root `justfile` without `.base/` → `just test` + `just test lint`;
+root `justfile` without `.base/` → `just test` + `just test lint` +
+`just test go`;
 none → no stamp + notice; the `.base/` subtree distinguishes a
 downstream consumer from base since both carry a root justfile). The CI
 runner is stubbed via a PATH shim exiting 0/1 (no real docker). Exit
@@ -1339,6 +1341,10 @@ that cannot write its marker reports red.
 | failing run REMOVES a stale marker for the same HEAD | stale green cleared (#261) |
 | failing run keeps markers belonging to other shas | removal scoped to HEAD (#261) |
 | green run whose marker cannot be written exits non-zero | unrecordable green -> red (#261) |
+| base-style mirror runs just test go and attests config-gen (refs base#1474) | argv order test / test lint / test go; marker attests config-gen; full mirror field and ci_start chain (base#1474) |
+| a red just test stops the base chain and leaves no marker (refs base#1474) | red test -> red stamp, no later recipe, stale marker cleared (base#1474) |
+| a red just test lint stops the base chain and leaves no marker (refs base#1474) | red lint -> red stamp, go never runs, stale marker cleared (base#1474) |
+| a red just test go fails the stamp and leaves no marker (refs base#1474) | red go -> red stamp, stale marker cleared (base#1474) |
 
 ### .claude/test/bats/unit/enforce_worktree_for_branch_spec.bats (14)
 
@@ -1844,11 +1850,11 @@ Argument validation plus the next-step hint it prints once the PRs are open.
 
 Covers `.claude/hooks/remind_topics_yaml_on_new_repo.sh` — PreToolUse Bash
 hook that nudges for a `topics.yaml` entry when a repo is created under the
-`ycpss91255-docker` org, and stays silent for every other `gh repo` form.
+`ycpss91255-lab` org, and stays silent for every other `gh repo` form.
 
 | Test | Scenario |
 |------|----------|
-| fires on gh repo create ycpss91255-docker/\<name> | org repo create → FIRE (topics.yaml nudge) |
+| fires on gh repo create ycpss91255-lab/\<name> | org repo create → FIRE (topics.yaml nudge) |
 | fires regardless of gh repo create flag order | flag-order independence |
 | silent on gh repo create against another org | scoped to the org → SILENT |
 | silent on gh repo view (not create) | wrong subcommand → SILENT |
