@@ -11,7 +11,7 @@
 #   docker run --rm --entrypoint sh claude-workspace-test:local \
 #     -c 'shellcheck /work/.claude/hooks/*.sh /work/.claude/scripts/*.sh'
 
-FROM bats/bats:1.11.0
+FROM bats/bats:1.14.0
 
 USER root
 
