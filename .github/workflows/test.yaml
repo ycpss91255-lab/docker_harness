@@ -12,8 +12,12 @@ permissions:
 jobs:
   test:
     name: bats + shellcheck + hadolint
-    runs-on: ubuntu-latest
+    runs-on: x86-cpu-1
     timeout-minutes: 10
+    container:
+      image: ghcr.io/ycpss91255-lab/test-tools:v0.43.0-rc9
+    env:
+      HOME: /tmp
     defaults:
       run:
         working-directory: .claude/test
@@ -21,6 +25,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "${GITHUB_WORKSPACE}"
 
       - name: Build test image
         run: ./ci.sh build
