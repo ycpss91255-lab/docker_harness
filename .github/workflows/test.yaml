@@ -12,8 +12,12 @@ permissions:
 jobs:
   test:
     name: bats + shellcheck + hadolint
-    runs-on: ubuntu-latest
+    runs-on: x86-cpu-1
     timeout-minutes: 10
+    container:
+      image: ghcr.io/ycpss91255-lab/test-tools:latest
+    env:
+      HOME: /tmp
     defaults:
       run:
         working-directory: .claude/test
